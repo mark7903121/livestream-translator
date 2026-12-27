@@ -1,3 +1,19 @@
+# Weverse LIVE Real-Time Translator
+
+Real-time Korean / Japanese / English livestream speech to Traditional Chinese subtitles, fully local on your own GPU. No cloud, no uploads, free.
+
+**Stack:** SenseVoice (CPU draft) -> Whisper large-v3-turbo (whisper.cpp CUDA, speculative recognition at 320ms pause) -> HY-MT 7B (llama.cpp Vulkan) with speaker diarization, language locking (ko > ja > en), fan-glossary system and hallucination guards. Tested on real K-pop livestreams; 26 versions shipped.
+
+```mermaid
+flowchart LR
+  A[Browser audio] --> B[VAD + segmentation]
+  B --> C[Whisper large-v3-turbo]
+  C --> D[HY-MT 7B translation]
+  D --> E[Subtitle overlay]
+```
+
+---
+
 # Weverse 即時翻譯（本機準確版 v0.5.26）
 
 把 Weverse LIVE／回放的韓文、日文、英文語音，即時翻成繁體中文字幕疊在影片下方。
