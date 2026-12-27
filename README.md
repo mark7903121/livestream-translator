@@ -4,6 +4,8 @@ Real-time Korean / Japanese / English livestream speech to Traditional Chinese s
 
 **Stack:** SenseVoice (CPU draft) -> Whisper large-v3-turbo (whisper.cpp CUDA, speculative recognition at 320ms pause) -> HY-MT 7B (llama.cpp Vulkan) with speaker diarization, language locking (ko > ja > en), fan-glossary system and hallucination guards. Tested on real K-pop livestreams; 26 versions shipped.
 
+![Demo: real livestream subtitles translated locally](demo.png)
+
 ```mermaid
 flowchart LR
   A[Browser audio] --> B[VAD + segmentation]
