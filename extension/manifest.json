@@ -1,0 +1,55 @@
+{
+  "action": {
+    "default_icon": {
+      "128": "icons/icon128.png",
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    },
+    "default_title": "即時翻譯：點一下開始／停止"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "content.js"
+      ],
+      "matches": [
+        "https://weverse.io/*",
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*",
+        "https://music.youtube.com/*",
+        "https://www.bilibili.com/*",
+        "https://live.bilibili.com/*"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "description": "把 Weverse、YouTube、Bilibili 影片的韓文／日文／英文語音即時翻成繁體中文字幕。辨識與翻譯都在本機執行，免費且不上傳聲音。",
+  "host_permissions": [
+    "https://weverse.io/*",
+    "https://www.youtube.com/*",
+    "https://m.youtube.com/*",
+    "https://music.youtube.com/*",
+    "https://www.bilibili.com/*",
+    "https://live.bilibili.com/*",
+    "http://127.0.0.1:8765/*"
+  ],
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "name": "即時翻譯 Weverse／YouTube／Bilibili（本機版）",
+  "options_page": "options.html",
+  "permissions": [
+    "tabCapture",
+    "offscreen",
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "version": "0.5.26"
+}

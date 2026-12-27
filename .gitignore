@@ -1,0 +1,12 @@
+.venv/
+backend/models/
+__pycache__/
+*.pyc
+.pip-cache/
+backend/tools/
+backend/logs/
+# Personal: what was said, and the Weverse login
+backend/learning.jsonl*
+cookies.txt
+finetune/data/
+finetune/segments/

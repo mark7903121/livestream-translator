@@ -1,0 +1,8 @@
+[ko] audio 2400 ms, asr 350 ms
+[corrected ko] asr 410 ms, hy-mt 120 ms, queue 5 ms
+[ko] audio 1800 ms, asr 330 ms
+[learning] phrase cache hit
+[corrected ko] asr 380 ms, hy-mt 0 ms, queue 3 ms
+[ko] audio 3100 ms, asr 410 ms
+[corrected ko] asr 520 ms, hy-mt 240 ms, queue 40 ms
+[summary end of session] corrected_sent 3, segments 3 | drops: vad_too_short 1 | correction latency median 535 ms, p95 535 ms | estimate: corrected 3/3 segments, missed at most 1/4 (25%) | whole session: corrected 3/3 segments, missed at most 1/4 (25%)
