@@ -1,4 +1,4 @@
-# Weverse LIVE Real-Time Translator
+# Livestream Translator — 影片/直播即時翻譯
 
 Real-time Korean / Japanese / English livestream speech to Traditional Chinese subtitles, fully local on your own GPU. No cloud, no uploads, free.
 
@@ -14,16 +14,16 @@ flowchart LR
 
 ---
 
-# Weverse 即時翻譯（本機準確版 v0.5.26）
+# livestream platform 即時翻譯（本機準確版 v0.5.26）
 
-把 Weverse LIVE／回放的韓文、日文、英文語音，即時翻成繁體中文字幕疊在影片下方。
+把 Livestream／回放的韓文、日文、英文語音，即時翻成繁體中文字幕疊在影片下方。
 完全免費，全部在你自己的電腦跑，聲音不上傳、不存檔。流程分兩階段：SenseVoice（CPU）先出快速草稿字幕，Whisper large-v3-turbo（whisper.cpp CUDA，跑顯卡）在背景重聽同一句修正辨識，再用 HY-MT1.5-1.8B 本機翻譯模型（llama.cpp，跑顯卡）帶前 1–3 句上下文翻成繁中，取代草稿。修正字幕約慢草稿 1–2 秒出現。
 
 ## 安裝（Windows，第一次下載約 3.4 GB）
 
 1. 安裝 Python 3.11 以上：https://www.python.org/downloads/
    安裝時勾選 **Add python.exe to PATH**。（已裝可跳過）
-2. 解壓縮這個 zip 到你想放的位置（例如 `F:\weverse-live-translate`）。
+2. 解壓縮這個 zip 到你想放的位置（例如 `F:\livestream-translator`）。
    注意：辨識模型（約 240 MB）、Python 環境與套件快取都放在這個資料夾裡，含準確版模型合計約 4.5 GB，
    所以想省 C 槽空間的話，這個資料夾也要放在 F 槽，光把 Python 裝在 F 槽不夠。
 3. 雙擊 **`start-backend.bat`**。
@@ -36,7 +36,7 @@ flowchart LR
 ## 使用
 
 1. 先確認後端視窗還開著、顯示 Ready。
-2. 開 Weverse 影片頁並播放。
+2. 開 livestream platform 影片頁並播放。
 3. 點工具列的擴充功能圖示開始（圖示出現 ON，頁面上方跳出「即時翻譯進行中」）。
 4. 再點一次圖示停止。字幕大小、是否顯示原文：右鍵圖示 → 選項。
 
@@ -152,7 +152,7 @@ flowchart LR
 
 - **點圖示跳「連不上本機後端」**：後端視窗沒開或還沒 Ready。先雙擊 `start-backend.bat`。
 - **後端視窗顯示 Python not found**：重裝 Python 並勾選 Add to PATH，或確認 `py` 指令可用。
-- **沒有字幕但後端有印 `[ko] audio ... asr ...`**：辨識正常，問題在翻譯或字幕顯示；確認 Chrome 版本 138+，並重新整理 Weverse 頁面再點圖示。
+- **沒有字幕但後端有印 `[ko] audio ... asr ...`**：辨識正常，問題在翻譯或字幕顯示；確認 Chrome 版本 138+，並重新整理 livestream platform 頁面再點圖示。
 - **後端完全沒印東西**：確認影片有聲音、不是靜音分頁；停掉再重新點圖示開始。
 - **防火牆跳出詢問**：後端只綁本機 127.0.0.1，不需要對外開放，選「取消／封鎖」也不影響本機連線（若連不上再允許私人網路）。
 - **視窗印出 `Whisper correction disabled`**：看同一行的原因，細節在 `backend\logs\whisper.log`（每次啟動覆寫）。關掉其他吃顯卡的程式再重開後端會重新測速。

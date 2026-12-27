@@ -1,4 +1,4 @@
-// Subtitle overlay injected into Weverse pages.
+// Subtitle overlay injected into livestream platform pages.
 (() => {
   if (window.__wltInjected) return;
   window.__wltInjected = true;

@@ -80,7 +80,7 @@ enableBtn.addEventListener("click", async () => {
   }
   lines.push(clickAgain
     ? "請再按一次上面的按鈕，繼續下載剩下的語言包。已完成的不會重新下載。"
-    : "全部完成的話，回 Weverse 頁面重新點圖示開始即可。");
+    : "全部完成的話，回 livestream platform 頁面重新點圖示開始即可。");
   render();
   enableBtn.disabled = false;
 });

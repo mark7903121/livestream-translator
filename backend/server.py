@@ -1,4 +1,4 @@
-"""Local speech-recognition backend for the Weverse live translator.
+"""Local speech-recognition backend for the livestream platform live translator.
 
 Listens on ws://127.0.0.1:8765 (localhost only).
 Client sends binary int16 PCM, 16 kHz mono. Server replies with JSON:
