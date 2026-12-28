@@ -1,8 +1,41 @@
-# Livestream 即時翻譯（本機準確版 v0.5.27）
+# Livestream Translator — 影片/直播即時翻譯
 
-把 Livestream LIVE／回放的韓文、日文、英文語音，即時翻成繁體中文字幕疊在影片下方。
-完全免費，全部在你自己的電腦跑，聲音不上傳、不存檔。流程分兩階段：SenseVoice（CPU）先出快速草稿字幕，Whisper large-v3-turbo（whisper.cpp CUDA，跑顯卡）在背景重聽同一句修正辨識，再用 HY-MT1.5-1.8B 本機翻譯模型（llama.cpp，跑顯卡）帶前 1–3 句上下文翻成繁中，取代草稿。修正字幕約慢草稿 1–2 秒出現。
+![Release](https://img.shields.io/github/v/release/mark7903121/livestream-translator) ![License](https://img.shields.io/badge/license-MIT-green) ![Local-first](https://img.shields.io/badge/local--first-no%20cloud-blue) ![GPU](https://img.shields.io/badge/GPU-CUDA%20%2B%20Vulkan-orange)
 
+**Korean / Japanese / English livestream speech → Traditional Chinese subtitles, in real time, fully on your own GPU. No cloud, no upload, no subscription.**
+
+![Demo: real livestream subtitles translated locally](demo.png)
+
+## Why
+
+| | Cloud caption services | This project |
+|---|---|---|
+| Cost | subscription / per-minute | free, local models |
+| Privacy | audio uploaded | audio never leaves your PC |
+| Latency | network round-trip | speculative recognition starts at 320 ms pause |
+| Language lock | auto-detect flips on short lines | ko > ja > en locking, no flip-flopping |
+| Fan terms | generic MT | curated glossary (names, slang, song titles) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Browser tab audio] --> B[VAD segmentation]
+  B --> C[Whisper large-v3-turbo<br/>whisper.cpp CUDA]
+  C --> D[HY-MT 7B<br/>llama.cpp Vulkan]
+  D --> E[Subtitle overlay]
+  B -. 320ms speculative .-> C
+```
+
+## Roadmap
+
+- [x] Language locking (ko > ja > en)
+- [x] Speculative recognition + retry
+- [x] Speaker labels (optional)
+- [ ] Offline replay subtitling
+- [ ] Synthetic overlap fine-tuning
+
+---
 ## 安裝（Windows，第一次下載約 3.4 GB）
 
 1. 安裝 Python 3.11 以上：https://www.python.org/downloads/
