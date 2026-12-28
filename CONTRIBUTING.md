@@ -1,10 +1,8 @@
 # Contributing
 
-Issues and PRs welcome. Run tests before submitting:
+Run tests before submitting:
 
-```
-.venv/bin/python tests/test_backend.py
-node tests/test_content.mjs
-```
+- Python: `.venv/bin/python tests/test_*.py` (each file)
+- JS: `node tests/test_*.mjs` (each file)
 
-Glossary additions: edit `backend/glossary.json` and mirror `extension/glossary.js` (tests enforce sync). Confirmed terms only.
+Glossary rule: `backend/glossary.json` is the single source; mirror changes in `extension/glossary.js` (pre entries before extension_only). Tests enforce consistency.

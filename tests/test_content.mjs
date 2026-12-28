@@ -70,6 +70,9 @@ function load() {
       now = end;
     },
     shown: () => (box.style.display === "none" ? "" : zhLine.textContent),
+    // Sentences moved up when someone cut in, from top to bottom.
+    above: () => (box.style.display === "none" ? [] : [elements[6], elements[5]]
+      .filter((row) => row.style.display !== "none").map((row) => row.textContent)),
   };
 }
 
@@ -440,3 +443,81 @@ for (const [speakerMarks, text, many, colored] of [
   assert.equal(page.shown(), many);
 }
 console.log("speaker mark tests passed");
+
+// Another speaker within 2.5 s: the sentence before moves up. Not later.
+for (const [gap, above] of [[1000, ["A：甲"]], [2499, ["A：甲"]], [2500, []]]) {
+  const page = load();
+  page.final(1, "甲", "A");
+  assert.deepEqual(page.above(), []);
+  page.advance(gap);
+  page.final(2, "乙", "B");
+  assert.equal(page.shown(), "B：乙");
+  assert.deepEqual(page.above(), above);
+}
+// The same speaker going on stays on one line, without a second letter.
+{
+  const page = load();
+  page.final(1, "甲", "A");
+  page.advance(1000);
+  page.final(2, "乙", "A");
+  assert.equal(page.shown(), "乙");
+  assert.deepEqual(page.above(), []);
+}
+// A, B, B: while A is still above, the second B needs its letter as well.
+for (const [speakerMarks, text, above] of [
+  ["prefix", "B：丙", ["A：甲"]],
+  ["both", "B：丙", ["A：甲"]],
+  ["color", "丙", ["甲"]],
+  ["off", "丙", []],
+]) {
+  const page = load();
+  page.settingsLoaded({ speakerMarks });
+  page.final(1, "甲", "A");
+  page.advance(1000);
+  page.final(2, "乙", "B");
+  page.advance(1000);
+  page.final(3, "丙", "B");
+  assert.equal(page.shown(), text);
+  assert.deepEqual(page.above(), above);
+}
+// Its correction keeps the letter, whether A is still above or gone. The next
+// B has nothing above it, so neither it nor its correction gets one.
+for (const [delay, above] of [[100, ["A：甲"]], [1799, ["A：甲"]], [1800, []]]) {
+  const page = load();
+  page.settingsLoaded({ speakerMarks: "prefix" });
+  page.final(1, "甲", "A");
+  page.advance(1000);
+  page.final(2, "乙", "B"); // A stays above for 2.5 s and fades for 0.3 s
+  page.advance(1000);
+  page.final(3, "丙", "B");
+  page.advance(delay);
+  assert.equal(page.shown(), "B：丙");
+  assert.deepEqual(page.above(), above);
+  page.corrected(3, "丙2", "B");
+  assert.equal(page.shown(), "B：丙2");
+  assert.deepEqual(page.above(), above);
+  page.advance(3000);
+  page.final(4, "丁", "B");
+  assert.equal(page.shown(), "丁");
+  assert.deepEqual(page.above(), []);
+  page.advance(100);
+  page.corrected(4, "丁2", "B");
+  assert.equal(page.shown(), "丁2");
+}
+// A reset clears the rows above and which sentences had a letter.
+{
+  const page = load();
+  page.final(1, "甲", "A");
+  page.advance(1000);
+  page.final(2, "乙", "B");
+  page.advance(1000);
+  page.final(3, "丙", "B");
+  page.status({ reset: true });
+  assert.deepEqual(page.above(), []);
+  page.final(2, "新乙", "B");
+  assert.deepEqual(page.above(), []);
+  page.advance(1000);
+  page.final(3, "新丙", "B");
+  assert.equal(page.shown(), "新丙");
+}
+console.log("speaker overlap tests passed");
