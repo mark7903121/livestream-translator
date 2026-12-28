@@ -72,7 +72,7 @@ class TestVariants(unittest.TestCase):
             ("FEARLESS", "피어리스 フィアレス"),
             ("Perfect Night", "퍼펙트_나이트 퍼펙트나이트 パーフェクトナイト"),
             ("BOOMPALA", "붐팔라 Boom_Pala Boom_pala boompala"),
-            ("Swan Song", "스완송 스완_송"), ("livestream platform", "위버스 ウィバース"),
+            ("Swan Song", "스완송 스완_송"), ("Weverse", "위버스 ウィバース"),
         ):
             for variant in variants.split():
                 source = variant.replace("_", " ")

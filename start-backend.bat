@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d %~dp0
-title livestream platform Live Translate - Backend
+title Weverse Live Translate - Backend
 
 rem Keep pip's download cache inside this folder, so installing on
 rem another drive (e.g. F:) does not quietly fill up C:.
@@ -69,7 +69,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo Starting backend. Keep this window open while watching livestream platform.
+echo Starting backend. Keep this window open while watching Weverse.
 echo Press Ctrl+C to stop.
 echo.
 .venv\Scripts\python.exe backend\server.py

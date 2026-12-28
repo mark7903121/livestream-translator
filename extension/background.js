@@ -1,5 +1,5 @@
 // Service worker: click the toolbar icon to start/stop capture on the
-// current livestream platform tab. tabCapture stream ids must be obtained inside the
+// current Weverse tab. tabCapture stream ids must be obtained inside the
 // action-click gesture, so there is deliberately no popup.
 const OFFSCREEN_URL = "offscreen.html";
 
@@ -22,7 +22,7 @@ async function ensureOffscreen() {
     await chrome.offscreen.createDocument({
       url: OFFSCREEN_URL,
       reasons: ["USER_MEDIA"],
-      justification: "Capture the livestream platform tab audio the user asked to translate and play it back.",
+      justification: "Capture the Weverse tab audio the user asked to translate and play it back.",
     });
   }
 }

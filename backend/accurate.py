@@ -77,7 +77,7 @@ PROMPT_MAX_TOKENS = 200
 WHISPER_PROMPTS = {
     "ko": "춘식이, 멤버들, 핌봉, 안티프래자일, 언포기븐, 피어리스, 퍼펙트 나잇, 스파게티, 퓨어플로우, 임퓨리티스, 붐팔라, 위버스, 응원봉, 포토카드, 컴백, 타이틀곡, 쌈무, 꾸라, 제니퍼, 즈하, 만채, 르세라핌, 피어나, 김채원, 사쿠라, 허윤진, 카즈하, 홍은채",
     "ja": "アンチフラジャイル、BOOMPALA、ウィバース、ペンライト、トレカ、カムバック、ルセラフィム、ピオナ、チェウォン、サクラ、ユンジン、カズハ、ウンチェ",
-    "en": "ANTIFRAGILE, UNFORGIVEN, FEARLESS, Perfect Night, EASY, CRAZY, HOT, SPAGHETTI, BOOMPALA, PUREFLOW, Impurities, Blue Flame, livestream platform, light stick, photo card, comeback, LE SSERAFIM, FEARNOT, Chaewon, Sakura, Yunjin, Kazuha, Eunchae",
+    "en": "ANTIFRAGILE, UNFORGIVEN, FEARLESS, Perfect Night, EASY, CRAZY, HOT, SPAGHETTI, BOOMPALA, PUREFLOW, Impurities, Blue Flame, Weverse, light stick, photo card, comeback, LE SSERAFIM, FEARNOT, Chaewon, Sakura, Yunjin, Kazuha, Eunchae",
 }
 SHORT_PHRASES = {
     "안녕": "你好", "안녕하세요": "你好", "감사합니다": "謝謝",

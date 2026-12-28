@@ -1,24 +1,6 @@
-# Livestream Translator — 影片/直播即時翻譯
+# Livestream 即時翻譯（本機準確版 v0.5.27）
 
-Real-time Korean / Japanese / English livestream speech to Traditional Chinese subtitles, fully local on your own GPU. No cloud, no uploads, free.
-
-**Stack:** SenseVoice (CPU draft) -> Whisper large-v3-turbo (whisper.cpp CUDA, speculative recognition at 320ms pause) -> HY-MT 7B (llama.cpp Vulkan) with speaker diarization, language locking (ko > ja > en), fan-glossary system and hallucination guards. Tested on real K-pop livestreams; 26 versions shipped.
-
-![Demo: real livestream subtitles translated locally](demo.png)
-
-```mermaid
-flowchart LR
-  A[Browser audio] --> B[VAD + segmentation]
-  B --> C[Whisper large-v3-turbo]
-  C --> D[HY-MT 7B translation]
-  D --> E[Subtitle overlay]
-```
-
----
-
-# livestream platform 即時翻譯（本機準確版 v0.5.26）
-
-把 Livestream／回放的韓文、日文、英文語音，即時翻成繁體中文字幕疊在影片下方。
+把 Livestream LIVE／回放的韓文、日文、英文語音，即時翻成繁體中文字幕疊在影片下方。
 完全免費，全部在你自己的電腦跑，聲音不上傳、不存檔。流程分兩階段：SenseVoice（CPU）先出快速草稿字幕，Whisper large-v3-turbo（whisper.cpp CUDA，跑顯卡）在背景重聽同一句修正辨識，再用 HY-MT1.5-1.8B 本機翻譯模型（llama.cpp，跑顯卡）帶前 1–3 句上下文翻成繁中，取代草稿。修正字幕約慢草稿 1–2 秒出現。
 
 ## 安裝（Windows，第一次下載約 3.4 GB）
@@ -38,7 +20,7 @@ flowchart LR
 ## 使用
 
 1. 先確認後端視窗還開著、顯示 Ready。
-2. 開 livestream platform 影片頁並播放。
+2. 開 Livestream 影片頁並播放。
 3. 點工具列的擴充功能圖示開始（圖示出現 ON，頁面上方跳出「即時翻譯進行中」）。
 4. 再點一次圖示停止。字幕大小、是否顯示原文：右鍵圖示 → 選項。
 
@@ -78,7 +60,7 @@ flowchart LR
 一句話要停頓約 0.66 秒才算講完。搶跑是停頓約 0.32 秒、顯卡又有空時，就先把這句送給 Whisper；之後真的講完了，直接用這份結果，這句字幕最多快約 0.34 秒。
 
 - 停頓後又開口（很小聲也算）、和前一句合併、或一段裡換人說話：搶跑結果作廢，整句照原本的方式重聽，不會漏句或亂序。
-- 前面還有句子在修正或翻譯時不搶跑。搶跑出錯、超過 1.5 秒或沒聽出字，也照原本的方式重聽；連續失敗 2 次就停用，重新開始翻譯才恢復。
+- 前面還有句子在修正或翻譯時不搶跑；停頓還沒結束、顯卡就空出來的話，會立刻補跑（v0.5.27），省下的時間比 0.34 秒少。會和前一句合併的句子不補跑。搶跑出錯、超過 1.5 秒或沒聽出字，也照原本的方式重聽；連續失敗 2 次就停用，重新開始翻譯才恢復。
 - 切句時機、語言判斷、翻譯都不變。`WLT_LANG=auto` 時要先等草稿決定語言，所以不搶跑。
 - 代價是顯卡會多跑一些作廢的辨識。想關閉：在資料夾開「命令提示字元」，先執行 `set WLT_SPECULATIVE=off`，再執行平常用的啟動檔。
 - 效果看 `[summary]` 的 `speculative adopted 8/10 (80%)`：10 次搶跑用上 8 次。用上的那句，`[corrected ...]` 行尾會有 `(speculative)`，`asr` 接近 0 是正常的，等搶跑的時間算在 `queue` 裡。
@@ -154,7 +136,7 @@ flowchart LR
 
 - **點圖示跳「連不上本機後端」**：後端視窗沒開或還沒 Ready。先雙擊 `start-backend.bat`。
 - **後端視窗顯示 Python not found**：重裝 Python 並勾選 Add to PATH，或確認 `py` 指令可用。
-- **沒有字幕但後端有印 `[ko] audio ... asr ...`**：辨識正常，問題在翻譯或字幕顯示；確認 Chrome 版本 138+，並重新整理 livestream platform 頁面再點圖示。
+- **沒有字幕但後端有印 `[ko] audio ... asr ...`**：辨識正常，問題在翻譯或字幕顯示；確認 Chrome 版本 138+，並重新整理 Livestream 頁面再點圖示。
 - **後端完全沒印東西**：確認影片有聲音、不是靜音分頁；停掉再重新點圖示開始。
 - **防火牆跳出詢問**：後端只綁本機 127.0.0.1，不需要對外開放，選「取消／封鎖」也不影響本機連線（若連不上再允許私人網路）。
 - **視窗印出 `Whisper correction disabled`**：看同一行的原因，細節在 `backend\logs\whisper.log`（每次啟動覆寫）。關掉其他吃顯卡的程式再重開後端會重新測速。
@@ -185,7 +167,7 @@ flowchart LR
 | `vad_too_short` | 聲音不到 0.16 秒，當成雜音略過（0.08 秒以上而且 1 秒內有下一句，會併進下一句） |
 | `vad_too_quiet_seconds`（在 drops 前面） | 有聲音但太小聲，沒被當成說話的秒數 |
 | `short_held`（在 drops 前面） | 不到 0.3 秒的短片段，等 Whisper 確認才顯示 |
-| `speculative_started`／`speculative_adopted`／`speculative_discarded`（在 drops 前面） | Whisper 搶跑的開始／用上／作廢次數，見上面「Whisper 搶跑」。作廢不是漏句，那句會照常重聽。`speculative_error` 是其中出錯或逾時的次數 |
+| `speculative_started`／`speculative_adopted`／`speculative_discarded`（在 drops 前面） | Whisper 搶跑的開始／用上／作廢次數，見上面「Whisper 搶跑」。作廢不是漏句，那句會照常重聽。`speculative_error` 是其中出錯或逾時的次數，`speculative_postponed` 是其中等顯卡空出來才補跑的次數 |
 | `speaker_split`／`speaker_many`／`speaker_unsure`（在 drops 前面） | 一段裡換人而切成兩句／多人同時說話／分不出是誰的次數 |
 | `speaker_late`／`speaker_error`（在 drops 前面） | 聲紋來不及算／算不出來，那句照常顯示，只是分不出是誰 |
 | `short_unclear` | 短片段沒通過 Whisper 確認，多半是雜音，不顯示（也會讓 `ui_never_shown` 加 1） |

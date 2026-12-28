@@ -66,8 +66,8 @@ class Segmenter:
         # segment handed out, in order.
         self.spans = deque()
         # (span so far, audio) once the current segment has been silent for
-        # 320 ms; None again when it goes on or ends. The server takes it
-        # and sets it to None.
+        # 320 ms; None again when it goes on or ends, or when something soft
+        # is heard. The server sets it to None once it has used it.
         self.paused = None
         # Span of the newest segment, None when something soft was heard
         # after its last pause of 320 ms. If the span of paused is the same,
@@ -200,6 +200,8 @@ class Segmenter:
                 if (self._silence_frames == EARLY_SILENCE_FRAMES
                         and self._speech_frames >= MIN_SPEECH_FRAMES):
                     self.paused = self._pause()
+                elif self._soft_frames >= SOFT_TAIL_FRAMES:
+                    self.paused = None  # its audio lacks the soft part
             if self._silence_frames >= END_SILENCE_FRAMES:
                 seg = self._finish()
                 if seg is not None:

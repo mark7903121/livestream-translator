@@ -26,7 +26,7 @@
       "run_at": "document_idle"
     }
   ],
-  "description": "把 livestream platform、YouTube、Bilibili 影片的韓文／日文／英文語音即時翻成繁體中文字幕。辨識與翻譯都在本機執行，免費且不上傳聲音。",
+  "description": "把 Weverse、YouTube、Bilibili 影片的韓文／日文／英文語音即時翻成繁體中文字幕。辨識與翻譯都在本機執行，免費且不上傳聲音。",
   "host_permissions": [
     "https://weverse.io/*",
     "https://www.youtube.com/*",
@@ -42,7 +42,7 @@
     "48": "icons/icon48.png"
   },
   "manifest_version": 3,
-  "name": "即時翻譯 livestream platform／YouTube／Bilibili（本機版）",
+  "name": "即時翻譯 Weverse／YouTube／Bilibili（本機版）",
   "options_page": "options.html",
   "permissions": [
     "tabCapture",
@@ -51,5 +51,5 @@
     "scripting",
     "storage"
   ],
-  "version": "0.5.26"
+  "version": "0.5.27"
 }

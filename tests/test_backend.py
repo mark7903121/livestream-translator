@@ -232,6 +232,14 @@ class TestSegmenter(unittest.TestCase):
             self.assertEqual(seg.spans[0] == span, amp == self.SOFT)
             self.assertNotEqual(seg.unchanged, span)
 
+    def test_early_offer_stays_until_something_soft_is_heard(self):
+        _, seg = self.feed(silence(0.3), tone(1.0), silence(0.4))
+        offer = seg.paused
+        seg.feed(silence(0.1))
+        self.assertIs(seg.paused, offer)
+        seg.feed(tone(0.1, self.SOFT))
+        self.assertIsNone(seg.paused)
+
     def test_nothing_is_offered_early_without_enough_speech(self):
         _, seg = self.feed(silence(0.3), tone(0.1), silence(0.4))
         self.assertIsNone(seg.paused)
@@ -1174,6 +1182,41 @@ class TestSpeculative(unittest.TestCase):
         accurate.transcribe_early.assert_not_called()
         self.assertEqual([(m["seq"], m["text"]) for m in sent],
                          [(1, self.USUAL), (2, self.USUAL)])
+        self.counts(log, 0, 0, 0)
+
+    def busy_until_the_pause(self, gap, seconds):
+        """The first correction ends while the second sentence is in its
+        pause; 40 ms of silence later that pause goes on to its end."""
+        release = threading.Event()
+
+        def slow(*args, **options):
+            release.wait(5)
+            return self.usual(*args, **options)
+
+        return self.run_session(
+            np.concatenate([silence(0.3), tone(1.0), silence(0.8)]),
+            lambda accurate, _sent: accurate.process.called,
+            np.concatenate([silence(gap - 0.8), tone(seconds), silence(0.4)]),
+            0.1, lambda *_: release.set() or True, self.shown(1),
+            silence(0.04), 0.1, self.END, process=slow, corrected=2)
+
+    def test_attempt_is_made_up_for_when_the_gpu_gets_free(self):
+        sent, accurate, log = self.busy_until_the_pause(gap=1.2, seconds=1.0)
+        accurate.transcribe_early.assert_called_once()
+        self.assertEqual([(m["seq"], m["text"]) for m in sent],
+                         [(1, self.USUAL), (2, self.EARLY)])
+        # The same audio as without an attempt, so nothing is missing.
+        self.assertEqual(len(accurate.transcribe_early.call_args.args[0]),
+                         len(accurate.process.call_args.args[0]))
+        self.counts(log, 1, 1, 0)
+        self.assertIn("speculative_postponed 1", log.splitlines()[-1])
+
+    def test_late_attempt_never_holds_up_a_merged_sentence(self):
+        sent, accurate, log = self.busy_until_the_pause(gap=0.9, seconds=0.6)
+        accurate.transcribe_early.assert_not_called()
+        self.assertEqual([(m["seq"], m.get("covers"), m["text"])
+                          for m in sent],
+                         [(1, None, self.USUAL), (2, 1, self.USUAL)])
         self.counts(log, 0, 0, 0)
 
     def test_failed_attempt_loses_nothing(self):

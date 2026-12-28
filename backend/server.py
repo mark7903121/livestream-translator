@@ -1,4 +1,4 @@
-"""Local speech-recognition backend for the livestream platform live translator.
+"""Local speech-recognition backend for the Weverse live translator.
 
 Listens on ws://127.0.0.1:8765 (localhost only).
 Client sends binary int16 PCM, 16 kHz mono. Server replies with JSON:
@@ -316,6 +316,7 @@ async def handle_client(ws, recognizer, executor, debug_text,
     # {"span", "lang", "heard": task} of the pause Whisper was sent early
     early = None
     early_failures = 0  # in a row
+    postponed = None  # span of the last pause that found the GPU busy
 
     async def run_early(audio, lang):
         """What Whisper heard, None if it failed. Never raises."""
@@ -344,19 +345,31 @@ async def handle_client(ws, recognizer, executor, debug_text,
     def start_early(span, audio):
         """Send a sentence to Whisper in the pause that probably ends it. Only
         when nothing else needs the GPU. Corrections use the same single
-        thread, so at worst one waits until this attempt is over."""
-        nonlocal early
+        thread, so at worst one waits until this attempt is over. False when
+        it was not sent: ask again as long as the pause lasts."""
+        nonlocal early, postponed
         if not (SPECULATIVE and worker_task and languages.locked
                 and accurate.whisper) or early_failures >= EARLY_FAILURE_LIMIT:
-            return
+            return False
         if correcting or not correction_queue.empty() or (
                 early and not early["heard"].done()):
-            return
-        drop_early()  # from an earlier pause in this sentence
+            postponed = span
+            return False
         lang = languages.locked
+        if postponed == span:
+            # A merged sentence cannot use the answer. Started this late, the
+            # attempt would still be running and only hold it up. Who speaks
+            # is not known yet.
+            audio_ms = int(len(audio) / 16)
+            if can_merge(head, lang, span, audio_ms,
+                         min(span[2] * 20, audio_ms), UNSURE):
+                return False
+            drops.note("speculative_postponed")
+        drop_early()  # from an earlier pause in this sentence
         early = {"span": span, "lang": lang,
                  "heard": asyncio.create_task(run_early(audio, lang))}
         drops.note("speculative_started")
+        return True
 
     def take_early(span):
         """The task with the early answer for this finished sentence, None if
@@ -770,10 +783,10 @@ async def handle_client(ws, recognizer, executor, debug_text,
                 if worker_task and not late:
                     enqueue(seq, seg, lang, text, held, span, spoken_ms, who,
                             label)
-            # After the finished sentences above, which go first.
-            paused, segmenter.paused = segmenter.paused, None
-            if paused:
-                start_early(*paused)
+            # After the finished sentences above, which go first. With the
+            # GPU busy the offer stays, and the next 40 ms of audio ask again.
+            if segmenter.paused and start_early(*segmenter.paused):
+                segmenter.paused = None
             # With WLT_PARTIAL=on: while a sentence is still being spoken,
             # recognize the growing segment about once a second so a draft
             # subtitle appears early instead of one sentence behind. The

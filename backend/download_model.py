@@ -33,7 +33,7 @@ def sha256_of(path):
 def download(url, dest):
     print(f"Downloading {dest.name} ...", flush=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
-    req = urllib.request.Request(url, headers={"User-Agent": "livestream-translator/0.1"})
+    req = urllib.request.Request(url, headers={"User-Agent": "weverse-live-translate/0.1"})
     done = 0
     with urllib.request.urlopen(req, timeout=30) as resp, \
             open(tmp, "wb") as out:
