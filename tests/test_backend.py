@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
 import drops  # noqa: E402
 import server  # noqa: E402
+from accurate import AccurateStage  # noqa: E402
 from server import (ALLOWED_ORIGINS, explain_rejected_origin,  # noqa: E402
                     has_speech_text, parse_sense_voice)
 from vad import Segmenter  # noqa: E402
@@ -1024,6 +1025,35 @@ class TestPipeline(unittest.TestCase):
             (*next(replies), 1, 1, lang, False))
         self.assertEqual(self.seqs(sent, "corrected"), [2])
         self.assertIn("reason=suspect_lost (seq 1, no words heard", log)
+
+    def test_made_up_url_is_counted_and_still_sent(self):
+        """How it is, not how it should be. With the real correction stage,
+        so a guard in accurate.py or in server.py is noticed. Then change
+        the scenario url-hallucination in tools/replay and the README, too."""
+        for heard, answer, shown in (
+                # Untranslated, so an echo: the browser shows the source.
+                ("www.example.com", "www.example.com", ""),
+                ("자세한 내용은 www.example.com", "詳情請見 www.example.com",
+                 "詳情請見 www.example.com")):
+            stage = AccurateStage.__new__(AccurateStage)  # loads no models
+            stage.qwen, stage._slow_corrections = None, 0
+            stage.whisper = mock.Mock(_proc=None)
+            stage.whisper.transcribe.return_value = heard
+            stage.translator = mock.Mock(
+                _proc=None, model_name="fake.gguf", tokens_per_second=None)
+            stage.translator.translate.return_value = answer
+            with mock.patch.object(server.learning, "lookup_phrase",
+                                   return_value=None), \
+                    mock.patch.object(server.learning, "record") as record:
+                sent, _, log = self.run_session(
+                    [("ko", "그건.")], lang="", process=stage.process)
+            self.assertEqual(
+                [(m["text"], m["translated"], m["translation_failed"])
+                 for m in sent if m["type"] == "corrected"],
+                [(heard, shown, not shown)])
+            self.assertIn("whisper_url 1", log)
+            self.assertNotIn("suspect_lost", log)
+            record.assert_not_called()
 
     def test_summary_has_the_segment_length(self):
         _, _, log = self.run_session([("ko", "안녕하세요.")])

@@ -106,8 +106,8 @@ assert.equal(new Set(scenarios.map((s) => s.id)).size, scenarios.length);
   }
 }
 
-// The scenarios for silence, music and made-up URLs, and the older one for the
-// prefix of A, B, B: still there, and each fails once content.js behaves
+// The scenarios for silence, music, gray source without a subtitle and made-up
+// URLs, and the older one for the prefix of A, B, B: still there, and each fails once content.js behaves
 // differently. The last change to url-hallucination is a guard that would hide
 // URLs: that scenario describes what happens today and has to notice it.
 for (const [id, from, to] of [
@@ -116,6 +116,10 @@ for (const [id, from, to] of [
   ["silence", 'settings.showOriginal && draftLine.textContent !== ""', "settings.showOriginal"],
   ["music", "}, 12000);", "}, 60000);"],
   ["music", 'report("ui_never_shown")', "undefined"],
+  ["gray-no-words", "}, 8000);", "}, 60000);"],
+  ["gray-no-words", "}, 8000);", "}, 4000);"],
+  ["gray-no-words", "Math.floor(draftRank / 3) <= Math.floor(rank / 3)",
+    "Math.floor(draftRank / 3) === Math.floor(rank / 3)"],
   ["url-hallucination", "if (!translated) return;",
     "if (!translated || /www\\./.test(translated)) return;"],
 ]) {

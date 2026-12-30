@@ -337,7 +337,7 @@
     },
     // The guards against silence, music and made-up URLs are in the backend, which
     // does not run here: tests/test_accurate.py and tests/test_backend.py test
-    // them. These three replay what is left for the browser after them.
+    // them. These four replay what is left for the browser after them.
     {
       id: "silence",
       title: "靜音：沒有語音就沒有字幕，空白訊息也不出現",
@@ -359,13 +359,15 @@
     },
     {
       id: "music",
-      title: "背景音樂：後端擋下只有音符或標點的結果，畫面保持空白",
+      title: "背景音樂：只聽到音符或標點，也沒有灰色原文，畫面保持空白",
       steps: [
         corrected(1, "唱歌前的最後一句"), wait(11999),
         expect("音樂開始，舊字幕照常留到 12 秒", { zh: "唱歌前的最後一句", visible: true }),
         wait(1),
         expect("舊字幕準時收掉", { visible: false, zh: "", gray: "", timers: 0 }),
-        wait(18000), // 2 and 3 were "♪♪" and "...": no message for them
+        // 2 and 3 were "♪♪" and "..." for both recognizers: no message for
+        // them. When SenseVoice does hear words, see gray-no-words.
+        wait(18000),
         expect("音樂持續，畫面還是空的", { visible: false, zh: "", gray: "", reports: [] }),
         corrected(4, "唱完之後的第一句"),
         expect("唱完恢復，沒出現的兩句都列入計數", {
@@ -374,9 +376,38 @@
       ],
     },
     {
+      // SenseVoice sends its gray source without asking Whisper, which then
+      // hears no words (suspect_lost): no second message takes it away.
+      id: "gray-no-words",
+      title: "有灰色原文，但 Whisper 沒聽出字：灰字最多留 8 秒",
+      steps: [
+        corrected(1, "唱歌前的最後一句"), wait(1000),
+        source(2, "라라라 노래 가사"),
+        expect("灰字出現，目前譯文不動",
+          { zh: "唱歌前的最後一句", gray: "라라라 노래 가사", visible: true }),
+        wait(7999),
+        expect("7.999 秒還在", { zh: "唱歌前的最後一句", gray: "라라라 노래 가사" }),
+        wait(1),
+        expect("8 秒灰字收掉，譯文還沒到期",
+          { zh: "唱歌前的最後一句", gray: "", visible: true }),
+        wait(3000),
+        expect("譯文也到期，沒有留下空框", { visible: false, zh: "", gray: "", timers: 0 }),
+        source(3, "랄랄라 두 번째 가사"), wait(2000),
+        expect("又一句歌詞，畫面上只有灰字",
+          { zh: "", gray: "랄랄라 두 번째 가사", visible: true, reports: [] }),
+        corrected(4, "唱完之後的第一句"),
+        expect("下一句到了，舊灰字馬上讓位；只有灰字的兩句都列入計數", {
+          zh: "唱完之後的第一句", gray: "", above: [],
+          reports: ["ui_never_shown", "ui_never_shown"],
+        }),
+      ],
+    },
+    {
       // Not how it should be, but how it is: the backend counts such a text as
       // whisper_url and shows it all the same. content.js cannot tell it from
-      // a real URL (see long-url). Change this once the backend holds it back.
+      // a real URL (see long-url). Change this once the backend holds it back:
+      // test_made_up_url_is_counted_and_still_sent in tests/test_backend.py
+      // fails then.
       id: "url-hallucination",
       title: "現況（守衛只計數、不擋）：編造的網址仍會顯示，但不影響下一句",
       steps: [

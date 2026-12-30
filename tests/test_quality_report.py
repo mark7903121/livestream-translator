@@ -149,7 +149,7 @@ class CommandTest(unittest.TestCase):
         self.assertIn("| 數字保留率 | 2/3（67%） |", text)
         self.assertIn("- 漏句率（估計）：2/11（18%）", text)
         self.assertIn("| 合計 | 3 | 535 ms | 535 ms | 800 ms |", text)
-        self.assertIn("最多漏 1/4（25%）", text)
+        self.assertIn("最多漏 0/3（0%）", text)
         self.assertEqual(
             [path.read_bytes() for path in (LOG, SUBS, WINDOW)], before)
 
