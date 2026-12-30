@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Nothing here talks to the network; this makes the browser enforce it. -->
+<meta http-equiv="Content-Security-Policy"
+  content="connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'">
+<title>字幕離線回放測試</title>
+<style>
+  /* Classes only, except for body: the subtitle layer hangs on <html> and must
+     not inherit or match any of this. */
+  body { margin: 0; min-height: 100vh; background: #0e1116; color: #e6e9ef;
+    font: 16px/1.6 'Microsoft JhengHei', 'PingFang TC', system-ui, sans-serif; }
+  .playing { overflow: hidden; }
+  .page { max-width: 1040px; margin: 0 auto; padding: 32px 20px 80px; }
+  .title { font-size: 26px; line-height: 1.3; margin: 0 0 6px; }
+  .hint { color: #a3adbb; margin: 0 0 20px; max-width: 46em; }
+
+  /* The verdict: a symbol, a word and a color, so it never depends on color. */
+  .verdict { display: flex; gap: 18px; align-items: center; padding: 18px 22px;
+    border-radius: 14px; border: 2px solid #3a4351; background: #171c24; }
+  .verdict.ok { border-color: #22c55e; background: #0f2a1a; }
+  .verdict.bad { border-color: #f87171; background: #34161a; }
+  .symbol { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid;
+    place-items: center; font-size: 28px; font-weight: 700; background: #3a4351; }
+  .ok .symbol { background: #22c55e; color: #06210f; }
+  .bad .symbol { background: #f87171; color: #2b0508; }
+  .word { font-size: 22px; font-weight: 700; line-height: 1.3; }
+  .detail { color: #c6cedb; }
+
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0 6px; }
+  .button { font: inherit; font-size: 15px; color: #e6e9ef; background: #232a35;
+    border: 1px solid #465163; border-radius: 8px; padding: 5px 14px; cursor: pointer; }
+  .button:hover { background: #303947; }
+  .button:focus-visible, .head:focus-visible { outline: 3px solid #8fd3ff; outline-offset: 2px; }
+  .button[aria-pressed="true"] { background: #e6e9ef; color: #0e1116; }
+  .play { background: #1d4f73; border-color: #3f86b5; }
+  .play:hover { background: #266491; }
+  .notice { color: #fcd34d; }
+
+  .case { margin-top: 10px; border: 1px solid #2b323e; border-left: 6px solid #22c55e;
+    border-radius: 10px; background: #151a21; }
+  .case.bad { border-color: #f87171; background: #22161a; }
+  .case.plain { border-left-color: #465163; }
+  .only-bad .case:not(.bad) { display: none; }
+  .head { display: flex; gap: 12px; align-items: center; padding: 10px 14px;
+    cursor: pointer; list-style: none; border-radius: 8px; }
+  .head::-webkit-details-marker { display: none; }
+  .head::after { content: "展開"; margin-left: auto; flex: none; color: #a3adbb; font-size: 14px; }
+  .case[open] > .head::after { content: "收合"; }
+  .badge { flex: none; border-radius: 999px; padding: 1px 12px; font-size: 14px;
+    font-weight: 700; background: #22c55e; color: #06210f; }
+  .bad .badge { background: #f87171; color: #2b0508; }
+  .name { font-weight: 600; }
+  .count { color: #a3adbb; font-size: 14px; }
+  .body { padding: 4px 14px 16px; }
+  .error { color: #fca5a5; font-weight: 700; overflow-wrap: anywhere; }
+
+  /* One moment: what was on screen, and next to it what was checked. */
+  .moment { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px;
+    margin-top: 14px; padding-top: 14px; border-top: 1px solid #2b323e; }
+  .when { grid-column: 1 / -1; font-weight: 600; }
+  .time { color: #8fd3ff; margin-right: 10px; font-variant-numeric: tabular-nums; }
+  .screen { align-self: start; min-height: 104px; box-sizing: border-box; padding: 12px;
+    border-radius: 10px; display: flex; flex-direction: column; justify-content: flex-end;
+    align-items: center; gap: 3px; text-align: center;
+    background: linear-gradient(160deg, #56617a 0%, #333c50 55%, #1c2230 100%); }
+  .plate { box-sizing: border-box; max-width: 100%; border-radius: 6px; padding: 2px 10px;
+    background: rgba(0, 0, 0, .78); color: #fff; font-weight: 600; font-size: 16px;
+    line-height: 1.45; overflow-wrap: anywhere; text-shadow: 0 1px 2px #000; }
+  .plate.small { font-size: 13px; }
+  .plate.source { font-size: 12px; font-weight: 400; color: #e6e6e6; }
+  .plate.waiting { color: #c8c8c8; border-left: 3px solid #c8c8c8; }
+  .plate.cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plate.fading { opacity: .4; }
+  .empty { color: #d3dae6; font-size: 13px; margin: auto; }
+
+  .checks { margin: 0; padding: 0; list-style: none; }
+  .check { padding: 6px 0 6px 26px; position: relative; font-size: 14px;
+    overflow-wrap: anywhere; }
+  .check + .check { border-top: 1px solid #232a35; }
+  .tick { position: absolute; left: 2px; font-weight: 700; color: #4ade80; }
+  .values { display: block; color: #a3adbb; }
+  .check.fail { background: #451a20; border-radius: 6px; padding-right: 8px; }
+  .fail .tick { color: #fca5a5; left: 8px; }
+  .fail .values { color: #ffe4e6; }
+  .check.skip .tick { color: #fcd34d; }
+  .text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+
+  /* Stands in for the video: dark and bright parts, to judge the contrast. */
+  .stage { display: none; position: fixed; inset: 0; z-index: 10; background:
+    radial-gradient(circle at 24% 42%, #7b6a86 0 9%, transparent 9.4%),
+    radial-gradient(circle at 50% 36%, #c79f86 0 10%, transparent 10.4%),
+    radial-gradient(circle at 77% 42%, #fbf3e6 0 9%, transparent 9.4%),
+    linear-gradient(90deg, #0b0d12 0%, #46506a 35%, #d9c7b0 65%, #fff 100%); }
+  .playing .stage { display: block; }
+  .bar { display: flex; gap: 14px; align-items: center; box-sizing: border-box;
+    width: fit-content; max-width: calc(100% - 32px); margin: 64px 16px 0;
+    padding: 10px 14px; border-radius: 12px; background: #0e1116; }
+  .bar .button { flex: none; }
+  .progress { display: block; width: 100%; height: 5px; margin-top: 6px; border-radius: 3px;
+    background: #303947; overflow: hidden; }
+  .done { display: block; width: 0; height: 100%; background: #8fd3ff; }
+
+  @media (max-width: 720px) {
+    .moment { grid-template-columns: minmax(0, 1fr); }
+    .head { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="title">字幕離線回放測試</h1>
+  <p class="hint">用編造的句子重播給擴充功能真正的字幕程式。全程離線，不需要後端、直播或擴充功能，不會上傳或存檔。</p>
+  <div class="verdict" id="verdict" role="status">
+    <span class="symbol" id="symbol" aria-hidden="true">…</span>
+    <div>
+      <div class="word" id="word">測試中…</div>
+      <div class="detail" id="summary"></div>
+    </div>
+  </div>
+  <div class="tools">
+    <button class="button" id="only" type="button" aria-pressed="false">只看失敗</button>
+    <button class="button" id="open" type="button">全部展開</button>
+    <button class="button" id="close" type="button">全部收合</button>
+    <button class="button" id="copy" type="button">複製純文字報告</button>
+    <span class="notice" id="notice" role="status"></span>
+  </div>
+  <div id="cases"></div>
+  <details class="case plain" id="report">
+    <summary class="head"><span class="name">純文字報告（要回報時複製這段）</span></summary>
+    <div class="body"><pre class="text" id="text"></pre></div>
+  </details>
+</div>
+<div class="stage" id="stage">
+  <div class="bar">
+    <button class="button" id="stop" type="button">結束播放（Esc）</button>
+    <div>
+      <span class="time" id="clock"></span><span id="caption"></span>
+      <span class="progress"><span class="done" id="done"></span></span>
+    </div>
+  </div>
+</div>
+<script src="runner.js"></script>
+<script src="scenarios.js"></script>
+<script>
+(() => {
+  const CONTENT = "../../extension/content.js";
+  const $ = (id) => document.getElementById(id);
+  const replay = window.WLTReplay, scenarios = window.WLTScenarios;
+  const realSetTimeout = window.setTimeout.bind(window);
+  const sleep = (ms) => new Promise((done) => realSetTimeout(done, ms));
+
+  function showVerdict(ok, word, text) {
+    $("verdict").className = `verdict ${ok ? "ok" : "bad"}`;
+    $("symbol").textContent = ok ? "✓" : "✕";
+    $("word").textContent = word;
+    $("summary").textContent = text;
+    document.title = `${ok ? "通過" : "失敗"}：字幕離線回放測試`;
+  }
+  if (!replay || !scenarios) {
+    showVerdict(false, "無法測試", "測試檔案不完整。請把整個 zip 解壓縮後再執行。");
+    return;
+  }
+
+  // Loads the real content.js once more, on the fake clock and with a fake
+  // Chrome. close() leaves the page as it was.
+  async function open(scenario) {
+    const session = replay.createSession(scenario);
+    const script = document.createElement("script");
+    const undo = [];
+    const close = () => {
+      while (undo.length) undo.pop()();
+      for (const el of [...session.elements, script]) el.remove();
+    };
+    const recordListeners = (target) => ({
+      addEventListener(type, fn, options) {
+        undo.push(() => target.removeEventListener(type, fn, options));
+        EventTarget.prototype.addEventListener.call(target, type, fn, options);
+      },
+    });
+    delete window.__wltInjected;
+    try {
+      undo.push(replay.swap(window, { ...session.globals, ...recordListeners(window) }));
+      undo.push(replay.swap(document, {
+        ...recordListeners(document),
+        createElement(tag) {
+          const el = Document.prototype.createElement.call(document, tag);
+          session.elements.push(el);
+          return el;
+        },
+      }));
+      await new Promise((resolve, reject) => {
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(
+          "找不到 extension/content.js，請把整個 zip 解壓縮後再執行"));
+        script.src = CONTENT;
+        document.head.append(script);
+      });
+      session.start();
+    } catch (error) {
+      close();
+      throw error;
+    }
+    return { session, close };
+  }
+
+  async function test(scenario) {
+    let page;
+    try {
+      page = await open(scenario);
+    } catch (error) {
+      return replay.broken(scenario, error);
+    }
+    try {
+      return replay.runScenario(page.session, scenario);
+    } finally {
+      page.close();
+    }
+  }
+
+  // The same steps at normal speed, to look at. Nothing is judged here.
+  let playing = false;
+  let stopped = false;
+  $("stop").onclick = () => { stopped = true; };
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") stopped = true;
+  });
+  async function play(scenario, button) {
+    if (playing) return;
+    playing = true;
+    stopped = false;
+    $("notice").textContent = "";
+    $("caption").textContent = scenario.title;
+    document.body.classList.add("playing");
+    $("stop").focus();
+    const total = scenario.steps.reduce((ms, step) => ms + (step.wait || 0), 0);
+    const showTime = (ms) => {
+      $("clock").textContent = `${(ms / 1000).toFixed(1)}／${(total / 1000).toFixed(1)} 秒`;
+      $("done").style.width = `${total ? (ms / total) * 100 : 100}%`;
+    };
+    showTime(0);
+    let page;
+    try {
+      page = await open(scenario);
+      const began = performance.now();
+      let played = 0, until = 0;
+      for (const step of scenario.steps) {
+        if (step.note) $("caption").textContent = `${scenario.title}｜${step.note}`;
+        if (!step.wait) replay.applyStep(page.session, step);
+        until += step.wait || 0;
+        while (played < until && !stopped) {
+          await sleep(Math.min(30, until - played));
+          // By the real time: a sleep always takes a little longer.
+          const next = Math.max(played,
+            Math.min(until, Math.round(performance.now() - began)));
+          page.session.clock.advance(next - played);
+          played = next;
+          showTime(played);
+        }
+        if (stopped) break;
+      }
+      if (!stopped) await sleep(1500);
+    } catch (error) {
+      $("notice").textContent = `播放失敗：${error}`;
+    } finally {
+      page?.close();
+      document.body.classList.remove("playing");
+      playing = false;
+      button.focus();
+    }
+  }
+
+  function add(parent, tag, className, text = "") {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.textContent = text;
+    parent.append(el);
+    return el;
+  }
+
+  // The text that was on screen, drawn again in small. Only a picture: the
+  // real size, outline and position are in the playback.
+  function showScreen(parent, seen) {
+    const screen = add(parent, "div", "screen");
+    if (!seen.visible) {
+      add(screen, "span", "empty", seen.toast ? `沒有字幕（提示：${seen.toast}）` : "沒有字幕");
+      return;
+    }
+    seen.above.forEach((text, i) => {
+      const fading = seen.aboveOpacity[i] === "0" ? " fading" : "";
+      add(screen, "div", `plate small cut${fading}`, text).style.color = seen.aboveColors[i];
+    });
+    if (seen.zh) {
+      const line = add(screen, "div", "plate", seen.zh);
+      line.style.color = seen.color;
+      line.style.opacity = seen.opacity;
+    }
+    if (seen.gray) add(screen, "div", "plate source waiting cut", seen.gray);
+    else if (seen.orig) add(screen, "div", "plate source cut", seen.orig);
+  }
+
+  function showResult(result, scenario) {
+    const box = add($("cases"), "details", `case${result.passed ? "" : " bad"}`);
+    box.open = !result.passed;
+    const head = add(box, "summary", "head");
+    add(head, "span", "badge", result.passed ? "✓ 通過" : "✕ 失敗");
+    add(head, "span", "name", result.title);
+    add(head, "span", "count", replay.describe(result));
+    const body = add(box, "div", "body");
+    const button = add(body, "button", "button play", "▶ 用正常速度播放");
+    button.type = "button";
+    button.onclick = () => play(scenario, button);
+    if (result.error) add(body, "p", "error", `執行錯誤：${result.error}`);
+    let last = null, list = null;
+    for (const c of result.checks) {
+      if (!last || c.at !== last.at || c.note !== last.note) {
+        const moment = add(body, "div", "moment");
+        const when = add(moment, "div", "when");
+        add(when, "span", "time", `${(c.at / 1000).toFixed(3)} 秒`);
+        add(when, "span", "", c.note);
+        showScreen(moment, c.screen);
+        list = add(moment, "ul", "checks");
+      }
+      last = c;
+      const row = add(list, "li", `check ${c.status}`);
+      add(row, "span", "tick", { pass: "✓", fail: "✕", skip: "–" }[c.status]);
+      add(row, "span", "", `${{ pass: "通過", fail: "失敗", skip: "未檢查" }[c.status]}：${c.what}`);
+      add(row, "span", "values", `期望 ${JSON.stringify(c.expected)}`);
+      add(row, "span", "values", `實際 ${JSON.stringify(c.actual)}`);
+    }
+  }
+
+  const setOpen = (open) => {
+    for (const box of $("cases").children) box.open = open;
+  };
+  $("open").onclick = () => setOpen(true);
+  $("close").onclick = () => setOpen(false);
+  $("only").onclick = () => {
+    const only = $("cases").classList.toggle("only-bad");
+    $("only").setAttribute("aria-pressed", String(only));
+    $("notice").textContent = only && !$("cases").querySelector(".bad") ? "沒有失敗的情境" : "";
+  };
+  $("copy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($("text").textContent);
+      $("notice").textContent = "已複製";
+    } catch { // not allowed here: select it instead
+      $("report").open = true;
+      window.getSelection().selectAllChildren($("text"));
+      $("text").scrollIntoView();
+      $("notice").textContent = "請按 Ctrl+C 複製已選取的文字";
+    }
+  };
+
+  (async () => {
+    const results = [];
+    for (const scenario of scenarios) results.push(await test(scenario));
+    results.forEach((result, i) => showResult(result, scenarios[i]));
+    const summary = replay.summarize(results);
+    const failed = summary.total - summary.passed;
+    showVerdict(summary.ok, summary.ok ? "全部通過"
+      : failed ? `有 ${failed} 個情境失敗` : "有檢查沒有執行", summary.text);
+    $("text").textContent = replay.formatReport(results, {
+      where: `瀏覽器，視窗 ${window.innerWidth}×${window.innerHeight}\n${navigator.userAgent}`,
+      all: true,
+    });
+  })().catch((error) => showVerdict(false, "測試台本身出錯", String(error)));
+})();
+</script>
+</body>
+</html>

@@ -43,7 +43,8 @@
 
   // The tests find the first four elements by the order they are created in.
   const zhLine = document.createElement("div");
-  zhLine.style.cssText = ROW + OUTLINE + "font-weight:600;line-height:1.4;padding:4px 14px";
+  zhLine.style.cssText = ROW + OUTLINE + "font-weight:600;line-height:1.4;padding:4px 14px;"
+    + "overflow-wrap:anywhere"; // long URLs would run out of the background
   const origLine = document.createElement("div");
   origLine.style.cssText = SOURCE + `color:${SOURCE_COLOR}`;
   // Source of the sentence whose translation is still on its way. It neither
